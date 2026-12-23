@@ -60,11 +60,37 @@ jobs:
           Compress-Archive -Path $dist -DestinationPath dist/GlassDeck-portable.zip -Force
           Get-ChildItem dist
 
+      - name: Smoke test published app on Windows (launch, screenshot, CLI)
+        shell: pwsh
+        run: |
+          $dist = (Resolve-Path "dist/GlassDeck-portable").Path
+          $proc = Start-Process "$dist/GlassDeck.exe" -WorkingDirectory $dist -PassThru
+          Start-Sleep -Seconds 10
+          if ($proc.HasExited) { throw "GlassDeck.exe exited early with code $($proc.ExitCode)" }
+          if (-not (Test-Path "$dist/config/config.json")) { throw "portable config was not created" }
+          $doctor = & "$dist/glassdeck-cli.exe" doctor | ConvertFrom-Json
+          if (-not $doctor.ok) { throw "glassdeck-cli doctor failed" }
+          & "$dist/glassdeck-cli.exe" panel create --title "CI Notes" --kind notes | Out-Null
+          & "$dist/glassdeck-cli.exe" settings set theme dark | Out-Null
+          Start-Sleep -Seconds 3
+          if ($proc.HasExited) { throw "GlassDeck.exe exited after CLI config change" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+          $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bmp.Save("$PWD/dist/smoke-screenshot.png")
+          $gfx.Dispose(); $bmp.Dispose()
+          Stop-Process -Id $proc.Id -Force
+          Write-Host "Smoke OK: app stayed running, portable config created, CLI doctor ok, screenshot saved"
+
       - name: Upload portable ZIP artifact
         uses: actions/upload-artifact@v4
         with:
           name: GlassDeck-portable
-          path: dist/GlassDeck-portable.zip
+          path: |
+            dist/GlassDeck-portable.zip
+            dist/smoke-screenshot.png
           if-no-files-found: error
 
       - name: Create GitHub release (tags only)
