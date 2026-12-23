@@ -1,0 +1,78 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build Core, CLI, App and Tests
+        run: |
+          dotnet build src/GlassDeck.Core/GlassDeck.Core.csproj -c Release
+          dotnet build src/GlassDeck.Cli/GlassDeck.Cli.csproj -c Release
+          dotnet build src/GlassDeck.App/GlassDeck.App.csproj -c Release
+          dotnet build tests/GlassDeck.Tests/GlassDeck.Tests.csproj -c Release
+
+      - name: Run tests
+        run: dotnet run --project tests/GlassDeck.Tests/GlassDeck.Tests.csproj -c Release --no-build
+
+      - name: Publish portable build (self-contained, single-file, win-x64)
+        shell: pwsh
+        run: |
+          $dist = "dist/GlassDeck-portable"
+          New-Item -ItemType Directory -Force $dist | Out-Null
+          dotnet publish src/GlassDeck.App/GlassDeck.App.csproj -c Release -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o $dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish src/GlassDeck.Cli/GlassDeck.Cli.csproj -c Release -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o dist/cli-publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item dist/cli-publish/glassdeck-cli.exe $dist/
+          # Locales ship beside the exe (also copied by publish; make sure they exist)
+          New-Item -ItemType Directory -Force "$dist/locales" | Out-Null
+          Copy-Item locales/*.json "$dist/locales/" -Force
+          # Marker that switches the app + CLI to portable config beside the exe
+          Set-Content -Path "$dist/portable.txt" -Value "GlassDeck portable mode: config is stored in .\config beside the exe. Delete this file to use %APPDATA%\GlassDeck instead."
+          Copy-Item README.md, LICENSE $dist/
+          Compress-Archive -Path $dist -DestinationPath dist/GlassDeck-portable.zip -Force
+          Get-ChildItem dist
+
+      - name: Upload portable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassDeck-portable
+          path: dist/GlassDeck-portable.zip
+          if-no-files-found: error
+
+      - name: Create GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/GlassDeck-portable.zip
+          generate_release_notes: true
+          body: |
+            Portable build for Windows 10/11 (x64). Extract the whole ZIP and run `GlassDeck.exe`.
+            Binaries are not code-signed yet; SmartScreen may warn on first launch (More info → Run anyway).

@@ -1,0 +1,40 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GlassDeck.Core", "src\GlassDeck.Core\GlassDeck.Core.csproj", "{349CE8BB-6634-43A6-A8D7-D0E36672A264}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GlassDeck.Cli", "src\GlassDeck.Cli\GlassDeck.Cli.csproj", "{2B049CE0-4E30-41CF-8BB4-53D291BD6004}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GlassDeck.App", "src\GlassDeck.App\GlassDeck.App.csproj", "{2B962ED1-D120-456B-BCCB-F4FA09A6DF82}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GlassDeck.Tests", "tests\GlassDeck.Tests\GlassDeck.Tests.csproj", "{3F442A22-BE1B-4EC7-845D-2C69587451C2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{349CE8BB-6634-43A6-A8D7-D0E36672A264}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{349CE8BB-6634-43A6-A8D7-D0E36672A264}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{349CE8BB-6634-43A6-A8D7-D0E36672A264}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{349CE8BB-6634-43A6-A8D7-D0E36672A264}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2B049CE0-4E30-41CF-8BB4-53D291BD6004}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2B049CE0-4E30-41CF-8BB4-53D291BD6004}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2B049CE0-4E30-41CF-8BB4-53D291BD6004}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2B049CE0-4E30-41CF-8BB4-53D291BD6004}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2B962ED1-D120-456B-BCCB-F4FA09A6DF82}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2B962ED1-D120-456B-BCCB-F4FA09A6DF82}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2B962ED1-D120-456B-BCCB-F4FA09A6DF82}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2B962ED1-D120-456B-BCCB-F4FA09A6DF82}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F442A22-BE1B-4EC7-845D-2C69587451C2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F442A22-BE1B-4EC7-845D-2C69587451C2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F442A22-BE1B-4EC7-845D-2C69587451C2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F442A22-BE1B-4EC7-845D-2C69587451C2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
