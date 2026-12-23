@@ -103,6 +103,11 @@ jobs:
           $p2 = Get-Process -Id $proc.Id
           $cpuDelta = [math]::Round($p2.TotalProcessorTime.TotalSeconds - $cpu1, 3)
           Write-Host ("RESOURCES workingSetMB={0} privateMB={1} cpuSecondsIdle10s={2} exeMB={3}" -f [math]::Round($p2.WorkingSet64/1MB,1), [math]::Round($p2.PrivateMemorySize64/1MB,1), $cpuDelta, [math]::Round((Get-Item "$dist/GlassDeck.exe").Length/1MB,1))
+          "## GlassDeck resources (idle, Windows runner)" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          ("- RAM working set: {0} MB" -f [math]::Round($p2.WorkingSet64/1MB,1)) | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          ("- RAM private: {0} MB" -f [math]::Round($p2.PrivateMemorySize64/1MB,1)) | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          ("- CPU idle 10s: {0} s" -f $cpuDelta) | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          ("- Exe size: {0} MB" -f [math]::Round((Get-Item "$dist/GlassDeck.exe").Length/1MB,1)) | Out-File $env:GITHUB_STEP_SUMMARY -Append
           Stop-Process -Id $proc.Id -Force
           Write-Host "Smoke OK: app stayed running, portable config created, CLI doctor ok, screenshot saved"
 
