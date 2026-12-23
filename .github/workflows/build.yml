@@ -72,6 +72,22 @@ jobs:
           if (-not $doctor.ok) { throw "glassdeck-cli doctor failed" }
           & "$dist/glassdeck-cli.exe" panel create --title "CI Notes" --kind notes | Out-Null
           & "$dist/glassdeck-cli.exe" settings set theme dark | Out-Null
+          function Assert-Cli($label, $json) { $r = $json | ConvertFrom-Json; if (-not $r.ok) { throw "CLI failed: $label" }; Write-Host "CLI OK: $label" }
+          Assert-Cli "describe" (& "$dist/glassdeck-cli.exe" describe)
+          Assert-Cli "panel list" (& "$dist/glassdeck-cli.exe" panel list)
+          Assert-Cli "tab add" (& "$dist/glassdeck-cli.exe" tab add "CI Notes" --title "Clock" --kind clock)
+          $dl = "$env:USERPROFILE\Downloads"; New-Item -ItemType Directory -Force $dl | Out-Null
+          Set-Content "$dl/ci-invoice-2026.pdf" "test"
+          Assert-Cli "smart create" (& "$dist/glassdeck-cli.exe" smart create --title "CI PDFs" --root $dl --ext pdf --modified-within-days 7)
+          Assert-Cli "smart preview" (& "$dist/glassdeck-cli.exe" smart preview "CI PDFs")
+          Assert-Cli "search" (& "$dist/glassdeck-cli.exe" search ci-invoice --limit 5)
+          Assert-Cli "snapshot save" (& "$dist/glassdeck-cli.exe" snapshot save ci-test)
+          Assert-Cli "snapshot list" (& "$dist/glassdeck-cli.exe" snapshot list)
+          Assert-Cli "settings language ar" (& "$dist/glassdeck-cli.exe" settings set language ar)
+          Start-Sleep -Seconds 2
+          Assert-Cli "settings language en" (& "$dist/glassdeck-cli.exe" settings set language en)
+          Assert-Cli "config export" (& "$dist/glassdeck-cli.exe" config export "$PWD/dist/ci-config-export.json")
+          if ($proc.HasExited) { throw "GlassDeck.exe exited during extended CLI test" }
           Start-Sleep -Seconds 3
           if ($proc.HasExited) { throw "GlassDeck.exe exited after CLI config change" }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
