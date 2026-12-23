@@ -56,6 +56,15 @@ namespace GlassDeck.App
         [DllImport("dwmapi.dll")]
         public static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder lpClassName, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+        [DllImport("psapi.dll")]
+        public static extern bool EmptyWorkingSet(IntPtr hProcess);
+
         [DllImport("shell32.dll")]
         public static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
 
@@ -63,6 +72,7 @@ namespace GlassDeck.App
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
         public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
         public const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+        public const int DWMSBT_NONE = 1;
         public const int DWMSBT_TRANSIENTWINDOW = 3; // Desktop Acrylic (Win11 22H2+)
         public const int DWMWCP_ROUND = 2;
 
@@ -95,6 +105,29 @@ namespace GlassDeck.App
                 }
             }
             catch { /* Win10 fallback: translucent brush only */ }
+        }
+
+        /// <summary>Remove the Acrylic backdrop (eco mode while another app covers the desktop).</summary>
+        public static void RemoveGlass(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            try
+            {
+                int backdrop = DWMSBT_NONE;
+                DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int));
+            }
+            catch { }
+        }
+
+        public static string WindowClass(IntPtr hwnd)
+        {
+            try
+            {
+                var sb = new System.Text.StringBuilder(256);
+                GetClassName(hwnd, sb, sb.Capacity);
+                return sb.ToString();
+            }
+            catch { return ""; }
         }
     }
 

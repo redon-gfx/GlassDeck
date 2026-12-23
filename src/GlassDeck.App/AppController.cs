@@ -31,6 +31,8 @@ namespace GlassDeck.App
         private FileSystemWatcher _configWatcher;
         private DispatcherTimer _saveTimer;
         private DispatcherTimer _reloadTimer;
+        private DispatcherTimer _ecoTimer;
+        private bool _ecoActive;
         private string _lastOwnHash = "";
         private bool _weHidDesktopIcons;
         private bool _exiting;
@@ -74,7 +76,59 @@ namespace GlassDeck.App
             StartConfigWatcher();
             SyncStartWithWindows();
             SyncHideDesktopIcons();
+            _ecoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            _ecoTimer.Tick += delegate { UpdateEcoMode(); };
+            _ecoTimer.Start();
             if (showPeek) ShowPeek();
+        }
+
+        // ---------- eco mode ----------
+
+        /// <summary>When another app is in front, pause glass/clock and trim RAM; restore on desktop.</summary>
+        private void UpdateEcoMode()
+        {
+            try
+            {
+                if (!Settings.EcoMode || _exiting) { SetEco(false); return; }
+                IntPtr fg = NativeMethods.GetForegroundWindow();
+                bool onDesktop = fg == IntPtr.Zero;
+                if (!onDesktop)
+                {
+                    uint pid;
+                    NativeMethods.GetWindowThreadProcessId(fg, out pid);
+                    if (pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id) onDesktop = true;
+                    else
+                    {
+                        string cls = NativeMethods.WindowClass(fg);
+                        if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd") onDesktop = true;
+                    }
+                }
+                SetEco(!onDesktop);
+            }
+            catch { }
+        }
+
+        private void SetEco(bool eco)
+        {
+            if (_ecoActive == eco) return;
+            _ecoActive = eco;
+            foreach (PanelWindow w in _windows) { try { w.SetEcoMode(eco); } catch { } }
+            try
+            {
+                System.Diagnostics.Process.GetCurrentProcess().PriorityClass = eco
+                    ? System.Diagnostics.ProcessPriorityClass.BelowNormal
+                    : System.Diagnostics.ProcessPriorityClass.Normal;
+            }
+            catch { }
+            if (eco)
+            {
+                try
+                {
+                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized);
+                    NativeMethods.EmptyWorkingSet(System.Diagnostics.Process.GetCurrentProcess().Handle);
+                }
+                catch { }
+            }
         }
 
         // ---------- panels ----------

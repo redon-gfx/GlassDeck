@@ -39,6 +39,7 @@ namespace GlassDeck.App
         private readonly List<FileSystemWatcher> _watchers = new List<FileSystemWatcher>();
         private DispatcherTimer _refreshTimer;
         private DispatcherTimer _clockTimer;
+        private bool _eco;
         private TextBlock _clockTime;
         private TextBlock _clockDate;
         private bool _notesEditing;
@@ -854,12 +855,12 @@ namespace GlassDeck.App
         private void UpdateClockTimer()
         {
             Fence fence = ActiveFence;
-            bool shouldRun = IsVisible && !_panel.RolledUp && fence != null && fence.Kind == "clock";
+            bool shouldRun = !_eco && IsVisible && !_panel.RolledUp && fence != null && fence.Kind == "clock";
             if (shouldRun)
             {
                 if (_clockTimer == null)
                 {
-                    _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                    _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
                     _clockTimer.Tick += delegate { UpdateClock(); };
                 }
                 if (!_clockTimer.IsEnabled) _clockTimer.Start();
@@ -868,6 +869,26 @@ namespace GlassDeck.App
             {
                 StopClock();
             }
+        }
+
+        /// <summary>Eco mode: drop Acrylic + pause clock while another app covers the desktop; restore glass on return.</summary>
+        public void SetEcoMode(bool eco)
+        {
+            if (_eco == eco) return;
+            _eco = eco;
+            try
+            {
+                IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                if (eco) NativeMethods.RemoveGlass(hwnd);
+                else NativeMethods.ApplyGlass(hwnd, _palette.Dark);
+            }
+            catch { }
+            foreach (FileSystemWatcher w in _watchers)
+            {
+                try { w.EnableRaisingEvents = !eco; } catch { }
+            }
+            UpdateClockTimer();
+            if (!eco) { UpdateClock(); ScheduleRefresh(); }
         }
 
         private void StopClock()
@@ -1231,7 +1252,7 @@ namespace GlassDeck.App
                 if (IconCache.TryGetValue(key, out cached)) return cached;
             }
             ImageSource source = ExtractIcon(path);
-            lock (IconCache) { IconCache[key] = source; }
+            lock (IconCache) { if (IconCache.Count > 256) IconCache.Clear(); IconCache[key] = source; }
             return source;
         }
 

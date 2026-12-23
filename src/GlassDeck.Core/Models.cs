@@ -77,6 +77,7 @@ public class AppSettings
     public bool HideDesktopIcons { get; set; } = false;
     public bool LockLayout { get; set; } = false;
     public bool ShowClockSeconds { get; set; } = false;
+    public bool EcoMode { get; set; } = true; // pause glass/clock + trim RAM when another app is in front
 }
 
 public class Panel
