@@ -15,6 +15,8 @@ everything within one keystroke when you need a file — then gets out of the wa
 > first launch — choose **More info → Run anyway** if you trust the download,
 > or build from source yourself.
 
+![GlassDeck demo](docs/glassdeck-demo.gif)
+
 ![GlassDeck panels on a Windows desktop](docs/screenshot.png)
 
 *GlassDeck panels on a Windows 11 desktop: Programs, Projects, Downloads and
@@ -226,3 +228,5 @@ tests project) before submitting.
 
 GlassDeck is an independent project, not affiliated with or endorsed by
 Stardock. "Fences" is a trademark of Stardock Corporation.
+
+Demo icons by [Icons8](https://icons8.com).
