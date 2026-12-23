@@ -15,9 +15,10 @@ everything within one keystroke when you need a file — then gets out of the wa
 > first launch — choose **More info → Run anyway** if you trust the download,
 > or build from source yourself.
 
-<!-- Screenshots: drop images in docs/screenshots/ and reference them here.
-     Suggested shots: (1) desktop with several glass panels,
-     (2) Peek search overlay above an app, (3) settings window. -->
+![GlassDeck panels on a Windows desktop](docs/screenshot.png)
+
+*GlassDeck panels on a Windows 11 desktop: Programs, Projects, Downloads and
+Notes, in translucent glass.*
 
 ## Why GlassDeck
 
