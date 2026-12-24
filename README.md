@@ -205,6 +205,10 @@ config, snapshots, and notes stay on your disk. The optional whole-PC search
 uses your local Everything installation; nothing is sent anywhere. Rules
 never move files, and removing an item from a panel never deletes it.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for what each release added and fixed.
+
 ## Roadmap
 
 - Drag tabs between panels; merge panels by dropping one on another
