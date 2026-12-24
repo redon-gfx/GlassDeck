@@ -6,6 +6,6 @@
     <LangVersion>10</LangVersion>
     <RootNamespace>GlassDeck.Core</RootNamespace>
     <AssemblyName>GlassDeck.Core</AssemblyName>
-      <Version>0.1.1</Version>
+      <Version>0.1.2</Version>
   </PropertyGroup>
 </Project>
