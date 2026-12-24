@@ -120,12 +120,21 @@ jobs:
             dist/smoke-screenshot.png
           if-no-files-found: error
 
+      - name: Extract changelog section for this tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $text = Get-Content CHANGELOG.md -Raw
+          $pattern = "(?s)## " + [regex]::Escape($tag) + "[^\n]*\n(.*?)(?=\n## v|\z)"
+          $m = [regex]::Match($text, $pattern)
+          $section = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "" }
+          $body = "Portable build for Windows 10/11 (x64). Extract the whole ZIP and run ``GlassDeck.exe``.`nBinaries are not code-signed yet; SmartScreen may warn on first launch (More info -> Run anyway).`n`n## What's new in $tag`n$section`n"
+          Set-Content release-notes.md $body
+
       - name: Create GitHub release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/GlassDeck-portable.zip
-          generate_release_notes: true
-          body: |
-            Portable build for Windows 10/11 (x64). Extract the whole ZIP and run `GlassDeck.exe`.
-            Binaries are not code-signed yet; SmartScreen may warn on first launch (More info → Run anyway).
+          body_path: release-notes.md
