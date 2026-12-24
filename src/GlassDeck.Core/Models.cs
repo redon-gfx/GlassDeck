@@ -10,8 +10,9 @@ public static class FenceKinds
     public const string Smart = "smart";
     public const string Notes = "notes";
     public const string Clock = "clock";
+    public const string Calendar = "calendar";
 
-    public static readonly string[] All = { Files, Folder, Smart, Notes, Clock };
+    public static readonly string[] All = { Files, Folder, Smart, Notes, Clock, Calendar };
 
     public static bool IsValid(string kind)
     {
@@ -78,6 +79,7 @@ public class AppSettings
     public bool LockLayout { get; set; } = false;
     public bool ShowClockSeconds { get; set; } = false;
     public bool EcoMode { get; set; } = true; // pause glass/clock + trim RAM when another app is in front
+    public bool DoubleClickDesktop { get; set; } = true; // double-click empty desktop toggles fences
 }
 
 public class Panel
@@ -90,6 +92,7 @@ public class Panel
     public double? Opacity { get; set; } = null;           // null = use global setting
     public string Color { get; set; } = null;              // null = theme default, else #RRGGBB
     public bool RolledUp { get; set; } = false;
+    public string Desktop { get; set; } = null; // virtual-desktop GUID, or null/"all" = every desktop
     public int ActiveTab { get; set; } = 0;
     public List<Fence> Tabs { get; set; } = new List<Fence>();
 

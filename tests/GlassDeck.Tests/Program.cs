@@ -390,6 +390,82 @@ try
     using (JsonDocument parsed = JsonDocument.Parse(prettyOut.ToString()))
         Check(parsed.RootElement.GetProperty("ok").GetBoolean(), "cli --pretty valid JSON");
 
+    // ---------- v0.2: calendar model ----------
+    // Dec 2026: Dec 1 is a Tuesday, 31 days.
+    var decWeeks = CalendarModel.BuildMonth(2026, 12, new DateTime(2026, 12, 24), DayOfWeek.Monday);
+    CheckEqual(5, decWeeks.Count, "calendar Dec 2026 has 5 weeks (Mon start)");
+    CheckEqual(new DateTime(2026, 11, 30), decWeeks[0][0].Date, "calendar pads with Nov 30");
+    Check(!decWeeks[0][0].InMonth, "calendar pad day not in month");
+    CheckEqual(new DateTime(2026, 12, 1), decWeeks[0][1].Date, "calendar Dec 1 on Tuesday");
+    int todayCells = 0, inMonthCells = 0;
+    foreach (var week in decWeeks)
+    {
+        CheckEqual(7, week.Count, "calendar week has 7 days");
+        foreach (var day in week)
+        {
+            if (day.IsToday) { todayCells++; CheckEqual(24, day.Date.Day, "calendar today is the 24th"); }
+            if (day.InMonth) inMonthCells++;
+        }
+    }
+    CheckEqual(1, todayCells, "calendar exactly one today cell");
+    CheckEqual(31, inMonthCells, "calendar Dec has 31 in-month cells");
+    var febWeeks = CalendarModel.BuildMonth(2024, 2, new DateTime(2024, 2, 29), DayOfWeek.Sunday);
+    int febDays = 0;
+    foreach (var week in febWeeks) foreach (var day in week) if (day.InMonth) febDays++;
+    CheckEqual(29, febDays, "calendar leap Feb has 29 days");
+    int ny, nm;
+    CalendarModel.AddMonths(2026, 12, 1, out ny, out nm);
+    Check(ny == 2027 && nm == 1, "calendar AddMonths Dec+1 = Jan next year");
+    CalendarModel.AddMonths(2026, 1, -1, out ny, out nm);
+    Check(ny == 2025 && nm == 12, "calendar AddMonths Jan-1 = Dec prev year");
+    CalendarModel.AddMonths(2026, 6, 14, out ny, out nm);
+    Check(ny == 2027 && nm == 8, "calendar AddMonths +14 months");
+
+    // ---------- v0.2: virtual-desktop filter ----------
+    string deskA = Guid.NewGuid().ToString();
+    string deskB = Guid.NewGuid().ToString();
+    Check(DesktopFilter.IsVisibleOn(null, deskA), "desktop unassigned shows everywhere");
+    Check(DesktopFilter.IsVisibleOn("all", deskA), "desktop 'all' shows everywhere");
+    Check(DesktopFilter.IsVisibleOn("", deskB), "desktop empty shows everywhere");
+    Check(DesktopFilter.IsVisibleOn(deskA, deskA), "desktop assigned shows on its desktop");
+    Check(!DesktopFilter.IsVisibleOn(deskA, deskB), "desktop assigned hidden on other desktop");
+    Check(DesktopFilter.IsVisibleOn(deskA, null), "desktop unknown current shows all (fallback)");
+    Check(DesktopFilter.IsVisibleOn("{" + deskA.ToUpperInvariant() + "}", deskA),
+        "desktop GUID braces/case normalized");
+    CheckEqual(null, DesktopFilter.Normalize("clear"), "desktop clear normalizes to null");
+    CheckEqual(deskA, DesktopFilter.Normalize(deskA), "desktop GUID roundtrips");
+
+    // ---------- v0.2: search ranking ----------
+    CheckEqual(0, SearchService.Score("budget", "C:\\x\\budget", "budget"), "rank exact name");
+    CheckEqual(1, SearchService.Score("budget.pdf", "C:\\x\\budget.pdf", "budget"), "rank exact stem");
+    CheckEqual(2, SearchService.Score("budget-2026.pdf", "C:\\x\\budget-2026.pdf", "budget"), "rank prefix");
+    CheckEqual(3, SearchService.Score("my-budget.pdf", "C:\\x\\my-budget.pdf", "budget"), "rank word prefix");
+    CheckEqual(4, SearchService.Score("rebudgeted.pdf", "C:\\x\\rebudgeted.pdf", "budget"), "rank substring");
+    CheckEqual(5, SearchService.Score("report.pdf", "C:\\budget\\report.pdf", "budget"), "rank path only");
+    CheckEqual(-1, SearchService.Score("report.pdf", "C:\\x\\report.pdf", "budget"), "rank no match");
+    CheckEqual(1, SearchService.Score("Résumé.pdf", "C:\\x\\Résumé.pdf", "resume"), "rank accent-insensitive prefix");
+    Check(SearchService.Score("budget.pdf", "p", "budget") <
+          SearchService.Score("my-budget.pdf", "p", "budget"), "rank exact stem beats word prefix");
+
+    // Calendar kind is valid and excluded from fence search.
+    Check(FenceKinds.IsValid("calendar"), "calendar kind valid");
+    CheckEqual("calendar", FenceKinds.Normalize("Calendar"), "calendar kind normalizes");
+
+    // CLI: calendar tab, desktop assignment, new settings.
+    var calTab = RunCli("tab", "add", "Programs", "--title", "Calendar", "--kind", "calendar");
+    Check(calTab.doc.RootElement.GetProperty("ok").GetBoolean(), "cli tab add calendar");
+    var setDesktop = RunCli("panel", "set", "Programs", "--desktop", deskA);
+    Check(setDesktop.doc.RootElement.GetProperty("ok").GetBoolean(), "cli panel set --desktop");
+    CheckEqual(deskA, setDesktop.doc.RootElement.GetProperty("data")
+        .GetProperty("panel").GetProperty("desktop").GetString(), "cli desktop stored");
+    var clearDesktop = RunCli("panel", "set", "Programs", "--desktop", "all");
+    Check(clearDesktop.doc.RootElement.GetProperty("data").GetProperty("panel")
+        .GetProperty("desktop").ValueKind == JsonValueKind.Null, "cli desktop all clears");
+    var dbl = RunCli("settings", "set", "doubleClickDesktop", "false");
+    Check(dbl.doc.RootElement.GetProperty("ok").GetBoolean(), "cli settings doubleClickDesktop");
+    var eco = RunCli("settings", "set", "ecoMode", "true");
+    Check(eco.doc.RootElement.GetProperty("ok").GetBoolean(), "cli settings ecoMode");
+
     // Snapshot name sanitization cannot escape the snapshots folder.
     CheckEqual("etc-passwd", SnapshotStore.SanitizeName("../../etc/passwd"),
         "snapshot name sanitized");

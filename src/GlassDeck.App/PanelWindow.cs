@@ -43,6 +43,8 @@ namespace GlassDeck.App
         private TextBlock _clockTime;
         private TextBlock _clockDate;
         private bool _notesEditing;
+        private int _calYear;
+        private int _calMonth;
         private bool _closingForRebuild;
 
         private static readonly Dictionary<string, ImageSource> IconCache =
@@ -81,6 +83,17 @@ namespace GlassDeck.App
             Drop += OnDrop;
             IsVisibleChanged += delegate { UpdateClockTimer(); };
             Closed += delegate { DisposeWatchers(); StopClock(); };
+        }
+
+        public CorePanel Panel { get { return _panel; } }
+
+        public IntPtr Hwnd
+        {
+            get
+            {
+                try { return new WindowInteropHelper(this).Handle; }
+                catch { return IntPtr.Zero; }
+            }
         }
 
         public void CloseForRebuild()
@@ -454,6 +467,7 @@ namespace GlassDeck.App
             if (fence == null) return;
             if (fence.Kind == "notes") BuildNotesBody(fence);
             else if (fence.Kind == "clock") BuildClockBody();
+            else if (fence.Kind == "calendar") BuildCalendarBody();
             else BuildItemsBody(fence);
         }
 
@@ -871,6 +885,121 @@ namespace GlassDeck.App
             }
         }
 
+
+        // ---------- calendar ----------
+
+        private void BuildCalendarBody()
+        {
+            DateTime today = DateTime.Today;
+            if (_calYear == 0) { _calYear = today.Year; _calMonth = today.Month; }
+            CultureInfo culture;
+            try { culture = CultureInfo.GetCultureInfo(_controller.Settings.Language); }
+            catch { culture = CultureInfo.CurrentCulture; }
+            DayOfWeek firstDay = culture.DateTimeFormat.FirstDayOfWeek;
+
+            DockPanel dock = new DockPanel { Margin = new Thickness(12, 6, 12, 10) };
+
+            // Header: <  Month Year  >   [Today]
+            DockPanel header = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            Button prev = Dialogs.MakeButton(_palette, "\u2039", false);
+            prev.ToolTip = T("calendar.prevMonth");
+            prev.Click += delegate { ShiftCalendar(-1); };
+            DockPanel.SetDock(prev, Dock.Left);
+            header.Children.Add(prev);
+            Button next = Dialogs.MakeButton(_palette, "\u203A", false);
+            next.ToolTip = T("calendar.nextMonth");
+            next.Click += delegate { ShiftCalendar(1); };
+            DockPanel.SetDock(next, Dock.Right);
+            header.Children.Add(next);
+            Button todayBtn = Dialogs.MakeButton(_palette, T("calendar.today"), false);
+            todayBtn.Margin = new Thickness(6, 0, 6, 0);
+            todayBtn.Click += delegate
+            {
+                _calYear = DateTime.Today.Year;
+                _calMonth = DateTime.Today.Month;
+                BuildBody();
+            };
+            DockPanel.SetDock(todayBtn, Dock.Right);
+            header.Children.Add(todayBtn);
+            TextBlock title = new TextBlock
+            {
+                Text = new DateTime(_calYear, _calMonth, 1).ToString("MMMM yyyy", culture),
+                Foreground = _palette.Text,
+                FontSize = 16,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 0, 0)
+            };
+            header.Children.Add(title);
+            DockPanel.SetDock(header, Dock.Top);
+            dock.Children.Add(header);
+
+            List<List<CalendarDay>> weeks =
+                CalendarModel.BuildMonth(_calYear, _calMonth, today, firstDay);
+            Grid grid = new Grid();
+            for (int c = 0; c < 7; c++)
+                grid.ColumnDefinitions.Add(new ColumnDefinition());
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (int r = 0; r < weeks.Count; r++)
+                grid.RowDefinitions.Add(new RowDefinition());
+
+            string[] dayNames = culture.DateTimeFormat.AbbreviatedDayNames;
+            for (int c = 0; c < 7; c++)
+            {
+                DayOfWeek dow = (DayOfWeek)(((int)firstDay + c) % 7);
+                TextBlock label = new TextBlock
+                {
+                    Text = dayNames[(int)dow],
+                    Foreground = _palette.Muted,
+                    FontSize = 11,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Margin = new Thickness(0, 0, 0, 4)
+                };
+                Grid.SetRow(label, 0);
+                Grid.SetColumn(label, c);
+                grid.Children.Add(label);
+            }
+
+            for (int r = 0; r < weeks.Count; r++)
+            {
+                for (int c = 0; c < 7; c++)
+                {
+                    CalendarDay day = weeks[r][c];
+                    Border cell = new Border
+                    {
+                        CornerRadius = new CornerRadius(8),
+                        Margin = new Thickness(2),
+                        Background = day.IsToday ? _palette.Accent : Brushes.Transparent,
+                        Child = new TextBlock
+                        {
+                            Text = day.Date.Day.ToString(culture),
+                            FontSize = 13,
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            VerticalAlignment = VerticalAlignment.Center,
+                            Foreground = day.IsToday
+                                ? Brushes.White
+                                : (day.InMonth ? _palette.Text : _palette.Muted),
+                            FontWeight = day.IsToday ? FontWeights.Bold : FontWeights.Normal
+                        }
+                    };
+                    Grid.SetRow(cell, r + 1);
+                    Grid.SetColumn(cell, c);
+                    grid.Children.Add(cell);
+                }
+            }
+            dock.Children.Add(grid);
+            _body.Children.Add(dock);
+        }
+
+        private void ShiftCalendar(int delta)
+        {
+            int year, month;
+            CalendarModel.AddMonths(_calYear, _calMonth, delta, out year, out month);
+            _calYear = year;
+            _calMonth = month;
+            BuildBody();
+        }
+
         /// <summary>Eco mode: drop Acrylic + pause clock while another app covers the desktop; restore glass on return.</summary>
         public void SetEcoMode(bool eco)
         {
@@ -982,6 +1111,7 @@ namespace GlassDeck.App
             menu.Items.Add(Mi(T("kind.smart"), delegate { _controller.AddTab(_panel, "smart"); }));
             menu.Items.Add(Mi(T("kind.notes"), delegate { _controller.AddTab(_panel, "notes"); }));
             menu.Items.Add(Mi(T("kind.clock"), delegate { _controller.AddTab(_panel, "clock"); }));
+            menu.Items.Add(Mi(T("kind.calendar"), delegate { _controller.AddTab(_panel, "calendar"); }));
             return menu;
         }
 
@@ -996,6 +1126,7 @@ namespace GlassDeck.App
             newTab.Items.Add(Mi(T("kind.smart"), delegate { _controller.AddTab(_panel, "smart"); }));
             newTab.Items.Add(Mi(T("kind.notes"), delegate { _controller.AddTab(_panel, "notes"); }));
             newTab.Items.Add(Mi(T("kind.clock"), delegate { _controller.AddTab(_panel, "clock"); }));
+            newTab.Items.Add(Mi(T("kind.calendar"), delegate { _controller.AddTab(_panel, "calendar"); }));
             menu.Items.Add(newTab);
 
             MenuItem newPanel = new MenuItem { Header = T("menu.newPanel") };
@@ -1004,13 +1135,14 @@ namespace GlassDeck.App
             newPanel.Items.Add(Mi(T("kind.smart"), delegate { _controller.CreatePanel("smart"); }));
             newPanel.Items.Add(Mi(T("kind.notes"), delegate { _controller.CreatePanel("notes"); }));
             newPanel.Items.Add(Mi(T("kind.clock"), delegate { _controller.CreatePanel("clock"); }));
+            newPanel.Items.Add(Mi(T("kind.calendar"), delegate { _controller.CreatePanel("calendar"); }));
             menu.Items.Add(newPanel);
 
             menu.Items.Add(new Separator());
             if (fence != null)
             {
                 menu.Items.Add(Mi(T("menu.rename"), delegate { RenameFence(fence); }));
-                if (fence.Kind != "notes" && fence.Kind != "clock")
+                if (fence.Kind != "notes" && fence.Kind != "clock" && fence.Kind != "calendar")
                 {
                     MenuItem view = new MenuItem { Header = T("menu.view") };
                     MenuItem icons = Mi(T("menu.viewIcons"), delegate
@@ -1078,6 +1210,17 @@ namespace GlassDeck.App
 
             menu.Items.Add(Mi(_panel.RolledUp ? T("menu.unroll") : T("menu.rollUp"),
                 delegate { ToggleRollUp(); }));
+            bool pinned = DesktopFilter.Normalize(_panel.Desktop) != null;
+            MenuItem desktopThis = Mi(T("menu.desktopThis"),
+                delegate { _controller.AssignPanelDesktop(_panel, true); });
+            desktopThis.IsCheckable = true;
+            desktopThis.IsChecked = pinned;
+            menu.Items.Add(desktopThis);
+            MenuItem desktopAll = Mi(T("menu.desktopAll"),
+                delegate { _controller.AssignPanelDesktop(_panel, false); });
+            desktopAll.IsCheckable = true;
+            desktopAll.IsChecked = !pinned;
+            menu.Items.Add(desktopAll);
             MenuItem lockItem = Mi(T("menu.lockLayout"), delegate
             {
                 _controller.Settings.LockLayout = !_controller.Settings.LockLayout;

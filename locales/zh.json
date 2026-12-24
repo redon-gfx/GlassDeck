@@ -175,5 +175,13 @@
   "tray.peek": "Peek",
   "tray.settings": "设置",
   "tray.show": "显示面板",
-  "tray.snapshot": "创建快照"
+  "tray.snapshot": "创建快照",
+  "kind.calendar": "日历",
+  "calendar.today": "今天",
+  "calendar.prevMonth": "上个月",
+  "calendar.nextMonth": "下个月",
+  "settings.doubleClickDesktop": "双击桌面显示/隐藏面板",
+  "settings.ecoMode": "节能模式（后台暂停玻璃效果）",
+  "menu.desktopThis": "仅在此桌面显示",
+  "menu.desktopAll": "在所有桌面显示"
 }

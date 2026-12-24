@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Documents;
 using System.Windows.Threading;
 using GlassDeck.Core;
 
@@ -294,6 +295,14 @@ namespace GlassDeck.App
                         });
                         if (merged.Count >= 60) break;
                     }
+                    merged.Sort(delegate (Result a, Result b)
+                    {
+                        int byScore = SearchService.Score(a.Title, a.Path, query)
+                            .CompareTo(SearchService.Score(b.Title, b.Path, query));
+                        if (byScore != 0) return byScore;
+                        return string.Compare(a.Title, b.Title,
+                            StringComparison.OrdinalIgnoreCase);
+                    });
                     ShowResults(merged, query);
                 }));
             });
@@ -320,6 +329,34 @@ namespace GlassDeck.App
             return roots;
         }
 
+        /// <summary>Result title with the matched text in bold accent.</summary>
+        private TextBlock HighlightedTitle(string title, string query)
+        {
+            TextBlock block = new TextBlock
+            {
+                Foreground = _palette.Text,
+                FontSize = 14,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            string text = title ?? "";
+            int at = string.IsNullOrEmpty(query) ? -1
+                : text.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+            if (at < 0)
+            {
+                block.Text = text;
+                return block;
+            }
+            if (at > 0) block.Inlines.Add(new Run(text.Substring(0, at)));
+            block.Inlines.Add(new Run(text.Substring(at, query.Length))
+            {
+                FontWeight = FontWeights.Bold,
+                Foreground = _palette.Accent
+            });
+            if (at + query.Length < text.Length)
+                block.Inlines.Add(new Run(text.Substring(at + query.Length)));
+            return block;
+        }
+
         private void ShowResults(List<Result> results, string query)
         {
             _results.Items.Clear();
@@ -339,13 +376,7 @@ namespace GlassDeck.App
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 StackPanel texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                texts.Children.Add(new TextBlock
-                {
-                    Text = result.Title,
-                    Foreground = _palette.Text,
-                    FontSize = 14,
-                    TextTrimming = TextTrimming.CharacterEllipsis
-                });
+                texts.Children.Add(HighlightedTitle(result.Title, query));
                 if (!string.IsNullOrEmpty(result.Subtitle))
                 {
                     texts.Children.Add(new TextBlock

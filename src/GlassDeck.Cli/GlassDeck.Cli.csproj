@@ -7,7 +7,7 @@
     <LangVersion>10</LangVersion>
     <RootNamespace>GlassDeck.Cli</RootNamespace>
     <AssemblyName>glassdeck-cli</AssemblyName>
-      <Version>0.1.2</Version>
+      <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\GlassDeck.Core\GlassDeck.Core.csproj" />

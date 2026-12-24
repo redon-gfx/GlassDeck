@@ -175,5 +175,13 @@
   "tray.peek": "Peek",
   "tray.settings": "Einstellungen",
   "tray.show": "Panels anzeigen",
-  "tray.snapshot": "Snapshot erstellen"
+  "tray.snapshot": "Snapshot erstellen",
+  "kind.calendar": "Kalender",
+  "calendar.today": "Heute",
+  "calendar.prevMonth": "Vorheriger Monat",
+  "calendar.nextMonth": "Nächster Monat",
+  "settings.doubleClickDesktop": "Doppelklick auf Desktop zeigt/versteckt Panels",
+  "settings.ecoMode": "Eco-Modus (Glas im Hintergrund pausieren)",
+  "menu.desktopThis": "Nur auf diesem Desktop zeigen",
+  "menu.desktopAll": "Auf allen Desktops zeigen"
 }

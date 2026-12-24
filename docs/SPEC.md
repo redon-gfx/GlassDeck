@@ -30,7 +30,7 @@ Avoid C# features newer than 10. No third-party NuGet packages anywhere.
     "opacity": null, "color": null, "rolledUp": false, "activeTab": 0,
     "tabs": [{
       "id": "guid", "title": "Programs",
-      "kind": "files|folder|smart|notes|clock",
+      "kind": "files|folder|smart|notes|clock|calendar",
       "items": ["C:\\path\\file.lnk"], "folderPath": "",
       "roots": ["C:\\Users\\me\\Downloads"],
       "rule": { "extensions": ["pdf"], "nameContains": "", "wildcard": "",
@@ -81,7 +81,7 @@ sane defaults, `Id` auto-guid.
   - `doctor` → config path, exists, panel/fence counts, everything found, version
   - `config path|get|export <file>|import <file>` (import validates + backs up first)
   - `settings get [key]` / `settings set <key> <value>` (typed parsing, validates)
-  - `panel list` / `panel create --title T [--x --y --width --height] [--kind files|folder|smart|notes|clock] [--folder P]`
+  - `panel list` / `panel create --title T [--x --y --width --height] [--kind files|folder|smart|notes|clock|calendar] [--folder P]`
     / `panel delete <idOrTitle>` / `panel set <idOrTitle> --opacity 0.5 --color #RRGGBB --x --y --width --height --rolled-up true`
   - `tab add <panelIdOrTitle> --title T [--kind ...] [--folder P]` / `tab delete <panel> <tabIdOrTitle>`
   - `item add <panel> <path> [--tab T]` / `item remove <panel> <path>`

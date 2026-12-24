@@ -14,7 +14,7 @@ namespace GlassDeck.Core;
 /// </summary>
 public static partial class CliRunner
 {
-    public const string Version = "0.1.2";
+    public const string Version = "0.2.0";
 
     private class CliException : Exception
     {

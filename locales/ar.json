@@ -175,5 +175,13 @@
   "tray.peek": "Peek",
   "tray.settings": "الإعدادات",
   "tray.show": "إظهار الألواح",
-  "tray.snapshot": "أخذ لقطة"
+  "tray.snapshot": "أخذ لقطة",
+  "kind.calendar": "التقويم",
+  "calendar.today": "اليوم",
+  "calendar.prevMonth": "الشهر السابق",
+  "calendar.nextMonth": "الشهر التالي",
+  "settings.doubleClickDesktop": "النقر المزدوج على سطح المكتب لإظهار/إخفاء اللوحات",
+  "settings.ecoMode": "الوضع الاقتصادي (إيقاف الزجاج في الخلفية)",
+  "menu.desktopThis": "إظهار على سطح المكتب هذا فقط",
+  "menu.desktopAll": "إظهار على كل أسطح المكتب"
 }

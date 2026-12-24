@@ -175,5 +175,13 @@
   "tray.peek": "Peek",
   "tray.settings": "設定",
   "tray.show": "パネルを表示",
-  "tray.snapshot": "スナップショットを作成"
+  "tray.snapshot": "スナップショットを作成",
+  "kind.calendar": "カレンダー",
+  "calendar.today": "今日",
+  "calendar.prevMonth": "前の月",
+  "calendar.nextMonth": "次の月",
+  "settings.doubleClickDesktop": "デスクトップをダブルクリックで表示/非表示",
+  "settings.ecoMode": "エコモード（バックグラウンドでガラスを停止）",
+  "menu.desktopThis": "このデスクトップのみに表示",
+  "menu.desktopAll": "すべてのデスクトップに表示"
 }

@@ -412,6 +412,10 @@ namespace GlassDeck.App
                 delegate(bool v) { Settings.LockLayout = v; _controller.ApplySettings(true); }));
             form.Children.Add(MakeCheck("settings.showClockSeconds", Settings.ShowClockSeconds,
                 delegate(bool v) { Settings.ShowClockSeconds = v; _controller.ApplySettings(true); }));
+            form.Children.Add(MakeCheck("settings.doubleClickDesktop", Settings.DoubleClickDesktop,
+                delegate(bool v) { Settings.DoubleClickDesktop = v; _controller.ApplySettings(false); }));
+            form.Children.Add(MakeCheck("settings.ecoMode", Settings.EcoMode,
+                delegate(bool v) { Settings.EcoMode = v; _controller.ApplySettings(false); }));
         }
 
         private void BuildSearch(StackPanel form)

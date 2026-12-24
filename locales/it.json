@@ -175,5 +175,13 @@
   "tray.peek": "Peek",
   "tray.settings": "Impostazioni",
   "tray.show": "Mostra pannelli",
-  "tray.snapshot": "Crea istantanea"
+  "tray.snapshot": "Crea istantanea",
+  "kind.calendar": "Calendario",
+  "calendar.today": "Oggi",
+  "calendar.prevMonth": "Mese precedente",
+  "calendar.nextMonth": "Mese successivo",
+  "settings.doubleClickDesktop": "Doppio clic sul desktop mostra/nasconde",
+  "settings.ecoMode": "Modalità eco (pausa vetro in background)",
+  "menu.desktopThis": "Mostra solo su questo desktop",
+  "menu.desktopAll": "Mostra su tutti i desktop"
 }

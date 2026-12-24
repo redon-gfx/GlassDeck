@@ -33,6 +33,8 @@ namespace GlassDeck.App
         private DispatcherTimer _reloadTimer;
         private DispatcherTimer _ecoTimer;
         private bool _ecoActive;
+        private DesktopDoubleClickHook _desktopHook;
+        private string _currentDesktopId; // null = unknown (show every panel)
         private string _lastOwnHash = "";
         private bool _weHidDesktopIcons;
         private bool _exiting;
@@ -77,8 +79,10 @@ namespace GlassDeck.App
             SyncStartWithWindows();
             SyncHideDesktopIcons();
             _ecoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-            _ecoTimer.Tick += delegate { UpdateEcoMode(); };
+            _ecoTimer.Tick += delegate { UpdateEcoMode(); UpdateVirtualDesktop(); };
             _ecoTimer.Start();
+            SyncDesktopHook();
+            UpdateVirtualDesktop();
             if (showPeek) ShowPeek();
         }
 
@@ -144,7 +148,8 @@ namespace GlassDeck.App
                 ClampPanel(panel);
                 PanelWindow win = new PanelWindow(this, panel);
                 _windows.Add(win);
-                if (PanelsVisible) win.Show();
+                if (PanelsVisible && DesktopFilter.IsVisibleOn(panel.Desktop, _currentDesktopId))
+                    win.Show();
             }
         }
 
@@ -218,6 +223,7 @@ namespace GlassDeck.App
             if (kind == "smart") return T("kind.smart");
             if (kind == "notes") return T("kind.notes");
             if (kind == "clock") return T("kind.clock");
+            if (kind == "calendar") return T("kind.calendar");
             return T("fence.new");
         }
 
@@ -254,11 +260,116 @@ namespace GlassDeck.App
         public void TogglePanelsVisible()
         {
             PanelsVisible = !PanelsVisible;
+            ApplyPanelVisibility();
+            UpdateTrayMenu();
+        }
+
+        /// <summary>Show/hide each panel by the global toggle + its virtual-desktop assignment.</summary>
+        public void ApplyPanelVisibility()
+        {
             foreach (PanelWindow w in _windows)
             {
-                if (PanelsVisible) w.Show(); else w.Hide();
+                try
+                {
+                    bool show = PanelsVisible &&
+                        DesktopFilter.IsVisibleOn(w.Panel.Desktop, _currentDesktopId);
+                    if (show)
+                    {
+                        // Bring an assigned panel onto its desktop if the OS
+                        // still has it parked on another one.
+                        if (DesktopFilter.Normalize(w.Panel.Desktop) != null &&
+                            _currentDesktopId != null &&
+                            VirtualDesktops.IsOnCurrentDesktop(w.Hwnd) == false)
+                        {
+                            VirtualDesktops.MoveWindow(w.Hwnd, _currentDesktopId);
+                        }
+                        if (!w.IsVisible) w.Show();
+                    }
+                    else if (w.IsVisible)
+                    {
+                        w.Hide();
+                    }
+                }
+                catch { }
             }
-            UpdateTrayMenu();
+        }
+
+        public string CurrentDesktopId { get { return _currentDesktopId; } }
+
+        /// <summary>Pin a panel to the current virtual desktop, or to all of them.</summary>
+        public void AssignPanelDesktop(Panel panel, bool thisDesktopOnly)
+        {
+            if (thisDesktopOnly)
+            {
+                string id = _currentDesktopId;
+                if (id == null)
+                {
+                    foreach (PanelWindow w in _windows)
+                        if (w.Panel == panel) id = VirtualDesktops.DesktopIdOf(w.Hwnd);
+                }
+                if (id == null) return; // unknown desktop: change nothing
+                panel.Desktop = id;
+            }
+            else
+            {
+                panel.Desktop = null;
+            }
+            SaveNow();
+            ApplyPanelVisibility();
+        }
+
+        /// <summary>
+        /// Track the current virtual desktop from the foreground window.
+        /// Shell windows live on every desktop, so they never update the id;
+        /// when it stays unknown, all panels show (graceful fallback).
+        /// </summary>
+        private void UpdateVirtualDesktop()
+        {
+            try
+            {
+                if (_exiting) return;
+                bool anyAssigned = false;
+                foreach (Panel p in Config.Panels)
+                    if (DesktopFilter.Normalize(p.Desktop) != null) anyAssigned = true;
+                if (!anyAssigned && _currentDesktopId == null) return;
+                IntPtr fg = NativeMethods.GetForegroundWindow();
+                if (fg == IntPtr.Zero) return;
+                string cls = NativeMethods.WindowClass(fg);
+                if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd") return;
+                string id = VirtualDesktops.DesktopIdOf(fg);
+                if (id == null) return;
+                if (!string.Equals(id, _currentDesktopId, StringComparison.OrdinalIgnoreCase))
+                {
+                    _currentDesktopId = id;
+                    ApplyPanelVisibility();
+                }
+            }
+            catch { }
+        }
+
+        private void SyncDesktopHook()
+        {
+            try
+            {
+                if (Settings.DoubleClickDesktop && !_exiting)
+                {
+                    if (_desktopHook == null)
+                    {
+                        _desktopHook = new DesktopDoubleClickHook(delegate
+                        {
+                            Application.Current.Dispatcher.BeginInvoke(
+                                new Action(delegate { TogglePanelsVisible(); }));
+                        });
+                    }
+                    _desktopHook.Install();
+                }
+                else if (_desktopHook != null)
+                {
+                    _desktopHook.Dispose();
+                    _desktopHook = null;
+                }
+            }
+            catch { }
         }
 
         public void SetPanelsTopmost(bool topmost)
@@ -309,6 +420,7 @@ namespace GlassDeck.App
             RegisterPeekHotkey();
             SyncStartWithWindows();
             SyncHideDesktopIcons();
+            SyncDesktopHook();
             CreateTrayMenuOnly();
             SaveNow();
             if (rebuildPanels) RebuildPanels();
@@ -492,6 +604,7 @@ namespace GlassDeck.App
                 RegisterPeekHotkey();
                 SyncStartWithWindows();
                 SyncHideDesktopIcons();
+                SyncDesktopHook();
                 CreateTrayMenuOnly();
                 RebuildPanels();
             }
@@ -592,6 +705,17 @@ namespace GlassDeck.App
         {
             try
             {
+                // The exe carries app.ico (ApplicationIcon); reuse it in the tray.
+                string exe = Environment.ProcessPath;
+                if (!string.IsNullOrEmpty(exe))
+                {
+                    Drawing.Icon fromExe = Drawing.Icon.ExtractAssociatedIcon(exe);
+                    if (fromExe != null) return fromExe;
+                }
+            }
+            catch { }
+            try
+            {
                 using (Drawing.Bitmap bmp = new Drawing.Bitmap(32, 32))
                 using (Drawing.Graphics g = Drawing.Graphics.FromImage(bmp))
                 {
@@ -673,6 +797,7 @@ namespace GlassDeck.App
             }
             try { if (_hotkeyHwnd != IntPtr.Zero) NativeMethods.UnregisterHotKey(_hotkeyHwnd, HotkeyId); } catch { }
             try { if (_configWatcher != null) _configWatcher.Dispose(); } catch { }
+            try { if (_desktopHook != null) _desktopHook.Dispose(); } catch { }
             try
             {
                 if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }

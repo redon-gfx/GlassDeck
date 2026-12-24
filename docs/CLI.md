@@ -81,7 +81,8 @@ Setting keys (camelCase, as in the config file): `theme`
 (`system|dark|light`), `language` (`en|fr|ar|es|de|pt|it|ja|zh`),
 `opacity` (0–1), `iconSize`, `accent` (`#RRGGBB`), `peekHotkey`
 (e.g. `Ctrl+Alt+Space`), `everythingPath`, `searchWholePc`,
-`startWithWindows`, `hideDesktopIcons`, `lockLayout`, `showClockSeconds`.
+`startWithWindows`, `hideDesktopIcons`, `lockLayout`, `showClockSeconds`,
+`ecoMode`, `doubleClickDesktop`.
 
 ### `panel`
 A *panel* is one glass window on the desktop; it holds one or more *tabs*
@@ -94,17 +95,20 @@ glassdeck-cli panel create --title Downloads --kind smart --x 40 --y 40 --width 
 glassdeck-cli panel create --title "Project folder" --kind folder --folder "C:\Work\Project"
 glassdeck-cli panel set Projects --opacity 0.5 --color "#7C5CFF" --x 80 --y 60 --width 520 --height 380
 glassdeck-cli panel set Projects --rolled-up true
+glassdeck-cli panel set Projects --desktop <virtual-desktop-GUID>  # pin to one desktop
+glassdeck-cli panel set Projects --desktop all                     # show on every desktop
 glassdeck-cli panel delete Projects
 ```
 
 `--kind` is one of `files` (manual list), `folder` (live folder view),
-`smart` (saved search), `notes`, `clock`. Deleting a panel removes it from
+`smart` (saved search), `notes`, `clock`, `calendar`. Deleting a panel removes it from
 the layout only — files on disk are never touched.
 
 ### `tab`
 ```powershell
 glassdeck-cli tab add Projects --title Ideas
 glassdeck-cli tab add Projects --title Archive --kind folder --folder "C:\Work\Archive"
+glassdeck-cli tab add Projects --title Calendar --kind calendar
 glassdeck-cli tab delete Projects Ideas
 ```
 

@@ -175,5 +175,13 @@
   "tray.peek": "Peek",
   "tray.settings": "Settings",
   "tray.show": "Show fences",
-  "tray.snapshot": "Take snapshot"
+  "tray.snapshot": "Take snapshot",
+  "kind.calendar": "Calendar",
+  "calendar.today": "Today",
+  "calendar.prevMonth": "Previous month",
+  "calendar.nextMonth": "Next month",
+  "settings.doubleClickDesktop": "Double-click desktop shows/hides fences",
+  "settings.ecoMode": "Eco mode (pause glass in background)",
+  "menu.desktopThis": "Show on this desktop only",
+  "menu.desktopAll": "Show on all desktops"
 }

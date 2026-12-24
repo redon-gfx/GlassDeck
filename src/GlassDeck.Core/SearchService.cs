@@ -41,19 +41,15 @@ public static class SearchService
             foreach (Fence fence in panel.Tabs)
             {
                 string kind = FenceKinds.Normalize(fence.Kind);
-                if (kind == FenceKinds.Notes || kind == FenceKinds.Clock) continue;
+                if (kind == FenceKinds.Notes || kind == FenceKinds.Clock ||
+                    kind == FenceKinds.Calendar) continue;
                 foreach (string path in RuleEngine.Evaluate(fence))
                 {
                     string name = Path.GetFileName(path.TrimEnd(
                         Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
                     if (name.Length == 0) name = path;
-                    string normName = NormalizeText(name);
-                    string normPath = NormalizeText(path);
-                    int score;
-                    if (normName.StartsWith(needle, StringComparison.Ordinal)) score = 0;
-                    else if (normName.IndexOf(needle, StringComparison.Ordinal) >= 0) score = 1;
-                    else if (normPath.IndexOf(needle, StringComparison.Ordinal) >= 0) score = 2;
-                    else continue;
+                    int score = Score(name, path, query);
+                    if (score < 0) continue;
                     if (!seen.Add(path)) continue;
                     scored.Add(new KeyValuePair<int, SearchHit>(score, new SearchHit
                     {
@@ -183,7 +179,14 @@ public static class SearchService
             }
         }
 
-        results = RuleEngine.SortPaths(results);
+        results.Sort(delegate (string a, string b)
+        {
+            int byScore = Score(Path.GetFileName(a), a, query)
+                .CompareTo(Score(Path.GetFileName(b), b, query));
+            if (byScore != 0) return byScore;
+            return string.Compare(Path.GetFileName(a), Path.GetFileName(b),
+                StringComparison.OrdinalIgnoreCase);
+        });
         if (results.Count > limit)
             results = results.GetRange(0, limit);
         return results;
@@ -252,6 +255,38 @@ public static class SearchService
             }
         }
         return "";
+    }
+
+    /// <summary>
+    /// Relevance rank for a result (lower is better), -1 = no match:
+    /// 0 exact name, 1 exact stem, 2 name prefix, 3 word prefix inside the
+    /// name, 4 substring of the name, 5 substring of the full path.
+    /// Case- and accent-insensitive.
+    /// </summary>
+    public static int Score(string name, string path, string query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return -1;
+        string needle = NormalizeText(query.Trim());
+        string normName = NormalizeText(name ?? "");
+        if (normName.Length == 0) return -1;
+        if (normName == needle) return 0;
+        string stem = normName;
+        int dot = normName.LastIndexOf('.');
+        if (dot > 0) stem = normName.Substring(0, dot);
+        if (stem == needle) return 1;
+        if (normName.StartsWith(needle, StringComparison.Ordinal)) return 2;
+        int at = normName.IndexOf(needle, StringComparison.Ordinal);
+        if (at > 0)
+        {
+            char before = normName[at - 1];
+            if (before == ' ' || before == '-' || before == '_' || before == '.')
+                return 3;
+            return 4;
+        }
+        if (at == 0) return 2;
+        string normPath = NormalizeText(path ?? "");
+        if (normPath.IndexOf(needle, StringComparison.Ordinal) >= 0) return 5;
+        return -1;
     }
 
     /// <summary>Lowercase + strip accents, so "resume" finds "Résumé.pdf".</summary>

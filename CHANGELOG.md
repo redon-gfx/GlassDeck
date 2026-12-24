@@ -2,6 +2,20 @@
 
 All notable changes to GlassDeck are documented here, per release: what was added and what was fixed.
 
+## v0.2.0 — 2026-12-24
+
+### Added
+- **App icon**: the GlassDeck icon now ships in the exe and the tray (no more default .NET icon).
+- **Virtual-desktop fence sets**: a panel can be pinned to one Windows virtual desktop (right-click panel → "Show on this desktop only", or `glassdeck-cli panel set <panel> --desktop <GUID|all>`). Unassigned panels show on every desktop; if the current desktop cannot be detected, everything shows.
+- **Double-click desktop** toggles fences show/hide (empty desktop only, not on icons; on by default, `settings set doubleClickDesktop false` to disable, also in Settings).
+- **Calendar fence**: real month grid with today highlighted, previous/next month and a Today button, localized weekday names (`tab add --kind calendar`).
+- **Peek search ranking**: exact and prefix matches first, then word-prefix, substring and path matches; the matched text is highlighted in results. Arrow keys + Enter already worked and still do.
+- Settings checkboxes for Eco mode and double-click desktop; new strings in all 9 languages.
+
+### Fixed
+- `glassdeck-cli settings set ecoMode ...` now works (the key was missing from the CLI settings list).
+- Whole-PC folder search results are relevance-ranked instead of plain alphabetical.
+
 ## v0.1.2 — 2026-12-24
 
 ### Added

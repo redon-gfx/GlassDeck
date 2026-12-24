@@ -45,7 +45,12 @@ Notes, in translucent glass.*
   [Everything](https://www.voidtools.com/) tool (`es.exe`) if you have it;
   without it, GlassDeck falls back to a bounded search of your user folders.
 - **Little tools where you need them.** Notes panels with tickable to-dos
-  (`[ ]` / `[x]` lines) and a clean clock panel sit next to your files.
+  (`[ ]` / `[x]` lines), a clean clock panel, and a calendar panel (month
+  grid, today highlighted) sit next to your files.
+- **Virtual-desktop sets.** Pin a panel to one Windows virtual desktop
+  (right-click it) and it only appears there; unpinned panels show everywhere.
+- **Double-click the desktop** to hide every fence, double-click again to
+  bring them back.
 - **Built for AI agents and scripts.** A bundled CLI, `glassdeck-cli`, reads
   and changes the whole setup as JSON, so an AI coding agent (or a PowerShell
   script) can organize your desktop for you — safely, with backups and
@@ -96,8 +101,10 @@ the panels simply show your existing files grouped. From there:
 - **Double-click** an item to open it; right-click for *Open file location*
   or *Remove from panel* (removing never deletes the file).
 - **Right-click a panel title** to add a tab, create a smart/folder/notes/
-  clock panel, rename, recolor, change opacity, switch icon/list view, lock
-  the layout, or open Settings.
+  clock/calendar panel, rename, recolor, change opacity, switch icon/list
+  view, pin the panel to this virtual desktop, lock the layout, or open
+  Settings.
+- **Double-click empty desktop** to hide/show all fences.
 - **Double-click a title bar** to roll the panel up or down.
 - Use the **tray icon** for Peek, a new panel, settings, hide/show, a quick
   snapshot, or exit.
@@ -113,6 +120,7 @@ the panels simply show your existing files grouped. From there:
 | `Enter` (item selected) | Open the item |
 | `Delete` (item selected) | Remove the reference from the panel (file untouched) |
 | Double-click title bar | Roll panel up / down |
+| Double-click empty desktop | Hide / show all fences |
 
 ## Smart panels and rules
 

@@ -225,6 +225,7 @@ public static class ConfigStore
             if (panel.Tabs == null) panel.Tabs = new List<Fence>();
             if (panel.Tabs.Count == 0)
                 panel.Tabs.Add(new Fence { Title = "Fence", Kind = FenceKinds.Files });
+            panel.Desktop = DesktopFilter.Normalize(panel.Desktop);
             if (panel.ActiveTab < 0) panel.ActiveTab = 0;
             if (panel.ActiveTab >= panel.Tabs.Count) panel.ActiveTab = panel.Tabs.Count - 1;
 

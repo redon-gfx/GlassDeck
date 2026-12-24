@@ -10,7 +10,7 @@ public static partial class CliRunner
     {
         "theme", "language", "opacity", "iconSize", "accent", "peekHotkey",
         "everythingPath", "searchWholePc", "startWithWindows",
-        "hideDesktopIcons", "lockLayout", "showClockSeconds"
+        "hideDesktopIcons", "lockLayout", "showClockSeconds", "ecoMode", "doubleClickDesktop"
     };
 
     private static string CanonicalSettingKey(string raw)
@@ -38,6 +38,8 @@ public static partial class CliRunner
             case "hideDesktopIcons": return s.HideDesktopIcons;
             case "lockLayout": return s.LockLayout;
             case "showClockSeconds": return s.ShowClockSeconds;
+            case "ecoMode": return s.EcoMode;
+            case "doubleClickDesktop": return s.DoubleClickDesktop;
             default: return null;
         }
     }
@@ -159,6 +161,8 @@ public static partial class CliRunner
             case "hideDesktopIcons": s.HideDesktopIcons = ParseBool(value, "hideDesktopIcons"); break;
             case "lockLayout": s.LockLayout = ParseBool(value, "lockLayout"); break;
             case "showClockSeconds": s.ShowClockSeconds = ParseBool(value, "showClockSeconds"); break;
+            case "ecoMode": s.EcoMode = ParseBool(value, "ecoMode"); break;
+            case "doubleClickDesktop": s.DoubleClickDesktop = ParseBool(value, "doubleClickDesktop"); break;
         }
     }
 
@@ -166,7 +170,7 @@ public static partial class CliRunner
 
     private const string PanelCreateUsage =
         "glassdeck-cli panel create --title T [--x N --y N --width N --height N] " +
-        "[--kind files|folder|smart|notes|clock] [--folder P]";
+        "[--kind files|folder|smart|notes|clock|calendar] [--folder P] [--desktop GUID|all]";
 
     private static Panel NewPanel(AppConfig cfg, Opts opts, Fence fence)
     {
@@ -227,6 +231,8 @@ public static partial class CliRunner
                     throw new CliException("missing --title", "Usage: " + PanelCreateUsage);
                 Fence fence = NewFenceFromOpts(opts, title.Trim(), PanelCreateUsage);
                 Panel panel = NewPanel(cfg, opts, fence);
+                if (opts.Has("desktop"))
+                    panel.Desktop = DesktopFilter.Normalize(opts.Get("desktop", null));
                 string backup = ctx.Save();
                 return Obj("created", panel, "backup", backup);
             }
@@ -294,6 +300,11 @@ public static partial class CliRunner
                     panel.RolledUp = opts.GetBool("rolled-up", panel.RolledUp);
                     changed.Add("rolledUp");
                 }
+                if (opts.Has("desktop"))
+                {
+                    panel.Desktop = DesktopFilter.Normalize(opts.Get("desktop", null));
+                    changed.Add("desktop");
+                }
                 if (opts.Has("active-tab"))
                 {
                     int v = opts.GetInt("active-tab", panel.ActiveTab);
@@ -306,7 +317,7 @@ public static partial class CliRunner
                 }
                 if (changed.Count == 0)
                     throw new CliException("nothing to set",
-                        "Pass at least one of --opacity --color --x --y --width --height --rolled-up --active-tab.");
+                        "Pass at least one of --opacity --color --x --y --width --height --rolled-up --active-tab --desktop.");
                 string backup = ctx.Save();
                 return Obj("panel", panel, "changed", changed, "backup", backup);
             }
@@ -331,7 +342,7 @@ public static partial class CliRunner
                     "Usage: glassdeck-cli tab add <panelIdOrTitle> --title T [--kind K] [--folder P]");
             Panel panel = FindPanel(cfg, opts.Pos[0]);
             string title = opts.Require("title",
-                "glassdeck-cli tab add <panel> --title T [--kind files|folder|smart|notes|clock] [--folder P]");
+                "glassdeck-cli tab add <panel> --title T [--kind files|folder|smart|notes|clock|calendar] [--folder P]");
             Fence fence = NewFenceFromOpts(opts, title.Trim(),
                 "glassdeck-cli tab add <panel> --title T [--kind K] [--folder P]");
             panel.Tabs.Add(fence);

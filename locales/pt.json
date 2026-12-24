@@ -175,5 +175,13 @@
   "tray.peek": "Peek",
   "tray.settings": "Configurações",
   "tray.show": "Mostrar painéis",
-  "tray.snapshot": "Tirar instantâneo"
+  "tray.snapshot": "Tirar instantâneo",
+  "kind.calendar": "Calendário",
+  "calendar.today": "Hoje",
+  "calendar.prevMonth": "Mês anterior",
+  "calendar.nextMonth": "Próximo mês",
+  "settings.doubleClickDesktop": "Clique duplo na área de trabalho mostra/oculta",
+  "settings.ecoMode": "Modo eco (pausar vidro em segundo plano)",
+  "menu.desktopThis": "Mostrar só nesta área de trabalho",
+  "menu.desktopAll": "Mostrar em todas as áreas de trabalho"
 }
